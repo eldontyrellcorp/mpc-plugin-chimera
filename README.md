@@ -34,7 +34,7 @@ with ASM.
 | | |
 |---|---|
 | ![HOME: the macros, filter and amp controls](preview/01_HOME.png) | ![OSC 1: the wave slots and WaveScan](preview/03_OSC_1.png) |
-| ![MUTANT 1-2](preview/05_MUTANT_1-2.png) | ![FILTERS](preview/08_FILTERS.png) |
+| ![MUTANT 1-2](preview/04_MUTANT_1-2.png) | ![FILTERS](preview/08_FILTERS.png) |
 | ![MOD 1-4: the modulation matrix](preview/12_MOD_1-4.png) | ![FX: Pre-FX and Post-FX](preview/16_FX.png) |
 
 Every page is in [`preview/`](preview/).
@@ -109,14 +109,26 @@ Every page is in [`preview/`](preview/).
 The touch UI is drawn by `tools/make_skin.py` (see `preview/` for every page). Each page looks like the
 front of a modern hardware wavetable synth: an **OLED-style screen** (violet-to-blue title bar, eight
 parameter boxes with the live name, value and a bar; wave selections show the selected wave's
-shape) above **eight knobs with lit rings**, and a strip of **module buttons** whose LED shows the
-current page. The 16 Q-Links follow the layout row by row: rows 1–2 are the screen boxes, row 3 the
+shape) above **eight knobs with lit rings**, and a strip of **seven page buttons** whose LED shows the
+current one. The 16 Q-Links follow the layout row by row: rows 1–2 are the screen boxes, row 3 the
 left four knobs, row 4 the right four. Double-tap a control for the large value overlay.
 
-Pages: HOME (macros; volume, glide, cutoff, reso, env, attack, release, reverb), VOICE (mode,
-voices, bend, HQ, arp), OSC 1, OSC 2, MUTANT 1-2, MUTANT 3-4, MIXER, FILTERS, ENV 1-2, ENV 3-4, LFO,
-MOD 1-4 … MOD 13-16, FX, DELAY REVERB. Program-mode Q-Links: Macros 1–8, cutoff, reso, filter env,
-attack, release, delay mix, reverb mix, volume.
+The 17 pages sit under the MPC's **seven page buttons**. A button can hold several pages: press it
+again to step to the next one. The title bar shows the button, the page and its position (for
+example "OSC · MUTANT 1-2 · 2/4"), and the dots under each button show how many pages it holds.
+
+| Button | Pages (press again for the next) |
+|---|---|
+| **HOME** | HOME (macros; volume, glide, cutoff, reso, env, attack, release, reverb) → VOICE (mode, voices, bend, HQ, arp) |
+| **OSC** | OSC 1 → MUTANT 1-2 → OSC 2 → MUTANT 3-4 (each oscillator, then its two mutants) |
+| **FILTER** | MIXER (levels and filter routes) → FILTERS |
+| **ENV** | ENV 1-2 → ENV 3-4 |
+| **LFO** | LFO 1-4 |
+| **MOD** | MOD 1-4 → MOD 5-8 → MOD 9-12 → MOD 13-16 |
+| **FX** | FX (Pre-FX and Post-FX) → DELAY REVERB |
+
+Program-mode Q-Links: Macros 1–8, cutoff, reso, filter env, attack, release, delay mix, reverb mix,
+volume.
 
 The artwork is original: no maker's name, logo or copied panel graphics.
 

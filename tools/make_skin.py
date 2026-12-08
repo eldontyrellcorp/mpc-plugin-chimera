@@ -14,7 +14,9 @@ A page has 16 controls, one per Q-Link, in four rows of four (Bank Direction Row
   rows 1-2  the screen: 8 parameter boxes, each with the parameter's live name, value and a bar
             (wave selections show the selected wave's shape instead of a bar)
   rows 3-4  the 8 knobs under the screen, in one row (left four = row 3, right four = row 4)
-The module-button strip at the bottom shows which page is up (the MPC's tabs switch pages).
+The button strip at the bottom mirrors the MPC's 7 page buttons (GROUPS): HOME, OSC, FILTER, ENV,
+LFO, MOD, FX. A button holds up to four sub-pages; pressing it again shows the next one, and the
+dots under it show which sub-page is up.
 
 Needs Pillow. Format reference: docs/ui-reference.md of the MPC Plugin SDK.
 """
@@ -182,6 +184,31 @@ def pages():
     return P
 
 
+# The 7 buttons under the screen and the pages each one holds, in order: pressing a button again
+# moves to its next sub-page (fnKeySubIndex). Tab names as in pages().
+GROUPS = [
+    ("HOME",   ["HOME", "VOICE"]),
+    ("OSC",    ["OSC 1", "MUTANT 1-2", "OSC 2", "MUTANT 3-4"]),
+    ("FILTER", ["MIXER", "FILTERS"]),
+    ("ENV",    ["ENV 1-2", "ENV 3-4"]),
+    ("LFO",    ["LFO"]),
+    ("MOD",    ["MOD 1-4", "MOD 5-8", "MOD 9-12", "MOD 13-16"]),
+    ("FX",     ["FX", "DELAY REVERB"]),
+]
+
+
+def grouped(P):
+    """The pages in button order, each with (button index, sub-page index, sub-pages on its button)."""
+    by_name = {p[0]: p for p in P}
+    out = []
+    for g, (_btn, names) in enumerate(GROUPS):
+        for s, n in enumerate(names):
+            out.append((by_name[n], g, s, len(names)))
+    assert sorted(x[0][0] for x in out) == sorted(by_name), "every page in exactly one group"
+    assert all(len(n) <= 8 for _b, n in GROUPS), "at most 8 sub-pages per button"
+    return out
+
+
 PROGRAM_QLINKS = ["Macro %d" % i for i in range(1, 9)] + ["F1 Cutoff", "F1 Reso", "F1 Env", "Amp Attack",
                                                           "Amp Release", "Dly Mix", "Rev Mix", "Volume"]
 
@@ -191,7 +218,7 @@ def is_wave(name):
 
 
 # ------------------------------------------------------------------------------------------ artwork
-def panel_background(tab_i, tab_name, all_pages, knob_names):
+def panel_background(group, sub, nsub, tab_name, knob_names):
     img = Image.new("RGBA", (W * SS, H * SS), PANEL + (255,))
     # a faint vertical sheen on the panel
     img.alpha_composite(vgrad(W * SS, H * SS, (22, 22, 27), (10, 10, 12)))
@@ -209,9 +236,12 @@ def panel_background(tab_i, tab_name, all_pages, knob_names):
     img.paste(bar, (hx0 * SS, hy0 * SS), m)
     d = ImageDraw.Draw(img)
     cy = hy0 + (HEAD_H - 6) / 2
-    text(d, (hx0 + 12, cy), tab_name, 19, (255, 255, 255), anchor="lm", spacing=1.2)
+    btn = GROUPS[group][0]
+    title = btn if tab_name == btn else "%s  \u00b7  %s" % (btn, tab_name)
+    text(d, (hx0 + 12, cy), title, 19, (255, 255, 255), anchor="lm", spacing=1.2)
     text(d, (hx1 - 12, cy), "CHIMERA", 17, (255, 255, 255), kind="medium", anchor="rm", spacing=3.0)
-    text(d, (hx1 - 120, cy), "%d / %d" % (tab_i + 1, len(all_pages)), 15, (230, 230, 255), kind="medium", anchor="rm")
+    if nsub > 1:
+        text(d, (hx1 - 120, cy), "%d / %d" % (sub + 1, nsub), 15, (230, 230, 255), kind="medium", anchor="rm")
     # thin separator between the two screen rows / four columns
     for r in range(2):
         for c in range(4):
@@ -244,25 +274,33 @@ def panel_background(tab_i, tab_name, all_pages, knob_names):
                     (cx + r1 * math.cos(a)) * SS, (cy - r1 * math.sin(a)) * SS), fill=SILK_DIM, width=int(1.4 * SS))
 
     # --- module buttons
-    n = len(all_pages)
+    n = len(GROUPS)
     bw = (W - 36) / n
     d.line((18 * SS, (MOD_Y - 6) * SS, (W - 18) * SS, (MOD_Y - 6) * SS), fill=(46, 46, 54), width=SS)
-    for i, (_t, cap, _s, _k) in enumerate(all_pages):
+    for i, (cap, names) in enumerate(GROUPS):
         x = 18 + i * bw
-        on = i == tab_i
-        text(d, (x + bw / 2, MOD_Y + 9), cap, 11.5, SILK if on else SILK_DIM, anchor="mm")
-        bx0, by0, bx1, by1 = x + 6, MOD_Y + 20, x + bw - 6, MOD_Y + 48
-        rr(d, (bx0, by0 + 2, bx1, by1 + 2), 5, fill=(4, 4, 6))
-        rr(d, (bx0, by0, bx1, by1), 5, fill=(48, 48, 56) if not on else (60, 52, 84), outline=(70, 70, 80), width=1)
+        on = i == group
+        bx0, by0, bx1, by1 = x + 10, MOD_Y + 6, x + bw - 10, MOD_Y + 40
+        rr(d, (bx0, by0 + 2, bx1, by1 + 2), 6, fill=(4, 4, 6))
+        rr(d, (bx0, by0, bx1, by1), 6, fill=(48, 48, 56) if not on else (60, 52, 84), outline=(70, 70, 80), width=1)
         # LED
         lx, ly = (bx0 + bx1) / 2, by0 + 7
         if on:
             glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
-            ImageDraw.Draw(glow).ellipse(((lx - 12) * SS, (ly - 9) * SS, (lx + 12) * SS, (ly + 9) * SS), fill=VIOLET + (150,))
+            ImageDraw.Draw(glow).ellipse(((lx - 14) * SS, (ly - 9) * SS, (lx + 14) * SS, (ly + 9) * SS), fill=VIOLET + (150,))
             img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(6 * SS)))
             d = ImageDraw.Draw(img)
-        d.rounded_rectangle(((lx - 9) * SS, (ly - 2) * SS, (lx + 9) * SS, (ly + 2) * SS), radius=2 * SS,
+        d.rounded_rectangle(((lx - 11) * SS, (ly - 2) * SS, (lx + 11) * SS, (ly + 2) * SS), radius=2 * SS,
                             fill=(200, 160, 255) if on else (30, 26, 40))
+        text(d, ((bx0 + bx1) / 2, by1 - 11), cap, 14, SILK if on else SILK_DIM, anchor="mm", spacing=1.0)
+        # one dot per sub-page under the button; the page on screen is lit
+        k = len(names)
+        if k > 1:
+            for j in range(k):
+                dx = (bx0 + bx1) / 2 + (j - (k - 1) / 2) * 14
+                lit = on and j == sub
+                d.ellipse(((dx - 3.2) * SS, (by1 + 10 - 3.2) * SS, (dx + 3.2) * SS, (by1 + 10 + 3.2) * SS),
+                          fill=(200, 160, 255) if lit else ((110, 100, 140) if on else (60, 58, 70)))
     return img
 
 
@@ -514,8 +552,11 @@ def main():
         return name
 
     tabs, qmaps, previews = [], [], []
+    P = [x[0] for x in grouped(P)]                     # button order
+    where = {x[0][0]: x[1:] for x in grouped(P)}       # tab name -> (button, sub-page, sub-pages)
     for tab_i, (tab_name, _cap, scr, knobs) in enumerate(P):
-        bg = panel_background(tab_i, tab_name, P, knobs)
+        group, sub, nsub = where[tab_name]
+        bg = panel_background(group, sub, nsub, tab_name, knobs)
         bg_name = "page_%02d.png" % (tab_i + 1)
         down(bg).convert("RGB").save(os.path.join(OUT, bg_name), optimize=True)
         children = [entry("panel", "Image", obj(("version", 2), ("imageType", "Regular"), ("colour", "0"), ("image", bg_name)), (0, 0, W, H))]
@@ -548,9 +589,9 @@ def main():
                    ("ignoreMousePresses", False), ("disableCoarseDataWheel", False), ("componentsData", children))
         qbounds = ["%d %d %d %d" % (BOX_X[0] - 4, BOX_Y[r] - 3, BOX_X[3] + BOX_W - BOX_X[0] + 8, BOX_H + 6) for r in range(2)]
         qbounds += ["%d %d %d %d" % (KNOB_X[4 * g] - 6, KNOB_Y - 6, 4 * KNOB_CELL_W + 12, KNOB_CELL_H + 8) for g in range(2)]
-        tabs.append(obj(("version", 1), ("tabName", tab_name), ("fnKeyIndex", tab_i), ("fnKeySubIndex", 0), ("componentDefinition", root),
+        tabs.append(obj(("version", 1), ("tabName", tab_name), ("fnKeyIndex", group), ("fnKeySubIndex", sub), ("componentDefinition", root),
                         ("qlinkBoundsData", qbounds)))
-        qmaps.append(obj(("Tab", tab_i + 1), ("SubTab", 1), ("Bank Direction", "RowTopDown"),
+        qmaps.append(obj(("Tab", group + 1), ("SubTab", sub + 1), ("Bank Direction", "RowTopDown"),
                          ("Q-Links", O([("Q-Link %d" % q, qlinks[q]) for q in range(1, 17)]))))
 
     defs["knob overlay"] = knob_overlay("Unipolar")

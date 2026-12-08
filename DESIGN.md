@@ -91,6 +91,10 @@ MAIN (macros, cutoff/reso/scans, volume/glide/spread/mode), VOICE, OSC 1, MUT 1-
 OSC3 MIX (levels, routes, noise, routing, OSC 3), FILTERS, ENV 1-2, ENV 3-4, LFOS, MOD 1-4 … 13-16.
 Phase 3 replaced these with the skin from `tools/make_skin.py`: 17 pages, each an 8-box screen
 (Q-Link rows 1–2) over 8 knobs (rows 3–4); FX and DELAY REVERB pages, arp on VOICE.
+0.3.0 (later): the 17 pages are grouped as sub-pages under 7 page buttons (`GROUPS` in
+`tools/make_skin.py`): HOME (Home, Voice), OSC (Osc 1, Mutant 1-2, Osc 2, Mutant 3-4), FILTER
+(Mixer, Filters), ENV (1-2, 3-4), LFO, MOD (4 × 4 slots), FX (FX, Delay Reverb). Pressing a button
+again steps through its pages; each sub-page has its own Q-Link map (Tab = button, SubTab = page).
 
 ## 6. Phases
 1. **Core** (0.1.0, done): 3 oscillators with wavescan, wavetable generator, mixer, 2 filters,
