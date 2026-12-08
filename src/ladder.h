@@ -7,7 +7,7 @@
 //   set(cutoffHz, res01)   one tan(); call at control rate
 //   process(x)             per sample, ~25 flops + one fastTanh
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 #pragma once
 

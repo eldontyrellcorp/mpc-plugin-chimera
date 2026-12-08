@@ -12,7 +12,7 @@
 // Everything is allocated in prepare(); process() only reads and writes the buffers.
 // Mix is an equal-power dry/wet crossfade.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 #pragma once
 

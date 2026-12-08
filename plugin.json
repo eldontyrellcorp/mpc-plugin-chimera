@@ -13,5 +13,5 @@
   "description": "Chimera: an 8-voice wavescanning polysynth. Two 8-slot WaveScan oscillators with two mutants each (FM, sync, pulse-width warps, harmonic, phase diff, wave stack), a third oscillator, ring mod and noise over 64 original band-limited waves; ladder, vowel and morphing filters (serial or parallel); four envelopes, four LFOs, eight macros and a 16-slot mod matrix with poly aftertouch.",
   "author": "Stephane Schmitz",
   "url": "https://github.com/eldontyrellcorp/mpc-plugin-chimera",
-  "license": "MIT"
+  "license": "GPL-3.0-only"
 }

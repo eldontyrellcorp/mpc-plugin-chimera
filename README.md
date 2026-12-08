@@ -147,8 +147,8 @@ Unused envelopes, silent oscillators and oscillators without mutants are skipped
 ## Build and test
 
 ```
-cd ../mpc-plugin-builder-sdk && python3 tools/build.py ../plugin-chimera
-../plugin-chimera/tests/run.sh
+python3 tools/build.py      # the SDK's build, then LICENSE into the plugin folder
+./tests/run.sh
 ```
 
 `tests/run.sh` renders every program (8-note chord, mod wheel and aftertouch ramps) to
@@ -189,5 +189,6 @@ Enhancements (Beta) → Enable Enhancements and External Plugin Support.
 
 ## Licence
 
-MIT. All code and every wave are original to this project; the SDK framework (`svf.h`, `wav.h`, math
-helpers) is used under its MIT licence.
+GPL-3.0 (see [LICENSE](LICENSE)). All code and every wave are original to this project; the SDK
+framework (`svf.h`, `wav.h`, math helpers) is used under its MIT licence, which is compatible with
+the GPL.

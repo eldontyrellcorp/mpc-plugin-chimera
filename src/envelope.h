@@ -8,7 +8,7 @@
 // Delay and hold are sample counters. Per sample: one multiply-add. Coefficients are recomputed
 // only by set() (a few exp()/log(), at block rate when a parameter changes).
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 #pragma once
 
