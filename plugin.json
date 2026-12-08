@@ -1,0 +1,17 @@
+{
+  "name": "Chimera",
+  "manufacturer": "Stephane Schmitz",
+  "version": "0.3.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "SVig",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/chimera-arm32.so",
+  "file64": "VST/chimera-arm64.so",
+  "description": "Chimera: an 8-voice wavescanning polysynth. Two 8-slot WaveScan oscillators with two mutants each (FM, sync, pulse-width warps, harmonic, phase diff, wave stack), a third oscillator, ring mod and noise over 64 original band-limited waves; ladder, vowel and morphing filters (serial or parallel); four envelopes, four LFOs, eight macros and a 16-slot mod matrix with poly aftertouch.",
+  "author": "Stephane Schmitz",
+  "url": "https://github.com/eldontyrellcorp/mpc-plugin-chimera",
+  "license": "MIT"
+}
