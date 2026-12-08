@@ -9,6 +9,36 @@ ring mod, noise, four DAHDSR envelopes and LFOs, macros, a 16-slot matrix, an ef
 arpeggiator, user wavetables, an HQ oscillator mode, 100 programs and a new touch UI with a simulated
 OLED screen.
 
+## The hardware it is modelled on
+
+Chimera follows the architecture of the **ASM Hydrasynth** (2019), a wavetable polysynth.
+
+- **Shared with the Hydrasynth**:
+  - two WaveScan oscillators with 8 wave slots each, plus a third oscillator;
+  - four "mutants" with the same family of modes: FM Linear, Osc Sync, the PW warps, Harmonic,
+    Phase Diff and Wav Stack;
+  - ring mod and noise;
+  - a multimode filter plus a morphing LP/BP/HP filter, in series or in parallel;
+  - eight macros, a modulation matrix with poly aftertouch;
+  - Pre-FX → Delay → Reverb → Post-FX, and an arpeggiator.
+- **Smaller than the hardware**: 4 envelopes and 4 LFOs instead of 5 each, 16 matrix slots instead
+  of 32, a bank of 64 original waves (plus 8 user slots) instead of the Hydrasynth's own set, and no
+  ribbon controller.
+
+The DSP, the waves, the drawings and the name are original: no ASM code, wavetables, presets or
+artwork are used. Hydrasynth is a trademark of Ashun Sound Machines; this plug-in is not affiliated
+with ASM.
+
+## Screens
+
+| | |
+|---|---|
+| ![HOME: the macros, filter and amp controls](preview/01_HOME.png) | ![OSC 1: the wave slots and WaveScan](preview/03_OSC_1.png) |
+| ![MUTANT 1-2](preview/05_MUTANT_1-2.png) | ![FILTERS](preview/08_FILTERS.png) |
+| ![MOD 1-4: the modulation matrix](preview/12_MOD_1-4.png) | ![FX: Pre-FX and Post-FX](preview/16_FX.png) |
+
+Every page is in [`preview/`](preview/).
+
 ## What works
 
 - Up to 8 voices (`Voices` 1–8), Poly / Mono / Legato, glide (also polyphonic), pitch bend range,
