@@ -303,6 +303,42 @@ int main(int argc, char** argv)
         fx->dispatcher(fx, effSetProgram, 0, 0, nullptr, 0);
     }
 
+    // MIDI CC: 74 is F1 Cutoff, 71 F1 Reso, 21 a switch (mapped by name), 7 Volume
+    {
+        auto pidx = [&](const char* name) -> int {
+            for (int i = 0; i < fx->numParams; ++i)
+            {
+                char buf[64] = {};
+                fx->dispatcher(fx, 8 /* effGetParamName */, i, 0, buf, 0);
+                if (std::strcmp(buf, name) == 0) return i;
+            }
+            std::fprintf(stderr, "no parameter %s\n", name);
+            std::exit(1);
+        };
+        auto sendCc = [&](int cc, int v) {
+            VstMidiEvent e = {};
+            e.type = kVstMidiType; e.byteSize = sizeof(VstMidiEvent);
+            e.midiData[0] = (char)0xB0; e.midiData[1] = (char)cc; e.midiData[2] = (char)v;
+            struct { VstInt32 numEvents; VstIntPtr reserved; VstEvent* events[1]; } evs;
+            evs.numEvents = 1; evs.reserved = 0; evs.events[0] = (VstEvent*)&e;
+            fx->dispatcher(fx, effProcessEvents, 0, 0, &evs, 0);
+            std::vector<float> bl(block), br(block);
+            float* outs[2] = { bl.data(), br.data() };
+            fx->processReplacing(fx, nullptr, outs, block);
+        };
+        sendCc(74, 127); sendCc(71, 0); sendCc(7, 64);
+        const bool ok = std::fabs(fx->getParameter(fx, pidx("F1 Cutoff")) - 1.0f) < 0.01f &&
+                        std::fabs(fx->getParameter(fx, pidx("F1 Reso"))) < 0.01f &&
+                        std::fabs(fx->getParameter(fx, pidx("Volume")) - 64.0f / 127.0f) < 0.01f;
+        std::printf("%s  CC 74 / 71 / 7 move F1 Cutoff, F1 Reso, Volume\n", ok ? "PASS" : "FAIL");
+        if (!ok) ++failures;
+        sendCc(91 + 0, 127);                                  // Rev Mix
+        const bool ok2 = std::fabs(fx->getParameter(fx, pidx("Rev Mix")) - 1.0f) < 0.01f;
+        std::printf("%s  CC 91 moves Rev Mix\n", ok2 ? "PASS" : "FAIL");
+        if (!ok2) ++failures;
+        sendCc(2 + 0, 127);                                   // (not mapped: nothing moves, nothing breaks)
+    }
+
     fx->dispatcher(fx, effClose, 0, 0, nullptr, 0);
     std::printf("%s\n", failures ? "FAILED" : "all programs ok (CPU is desktop; x15-25 for a Cortex-A17)");
     return failures ? 1 : 0;

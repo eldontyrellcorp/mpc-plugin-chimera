@@ -22,6 +22,7 @@
 #include "arp.h"
 #include "presets_gen.h"
 
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <initializer_list>
@@ -186,7 +187,7 @@ public:
         addParam(mpc::boolParam  ("arphold", "Arp Hold",  false));
         addParam(mpc::boolParam  ("hq",      "HQ Osc",    false));
 
-        if (numParams() != kNumParams) mpc::log("Chimera: parameter count %d != %d", numParams(), (int)kNumParams);
+        buildCcMap();
         addPresets();
     }
 
@@ -330,7 +331,7 @@ private:
         info.name         = "Chimera";
         info.vendor       = "Stephane Schmitz";
         info.uniqueId     = MPC_FOURCC('S', 'V', 'i', 'g');   // == plugin.json "uid"
-        info.version      = 300;      // 0.3.0.0
+        info.version      = 400;      // 0.4.0.0
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -520,6 +521,109 @@ private:
     }
 
     // ------------------------------------------------------------------ MIDI and voices
+    // MIDI CC -> control, by the control's name (README: "MIDI controllers"). The standard "sound controller" numbers
+    // where one fits (5 glide, 7 volume, 71 resonance, 72/73/75 amp release/attack/decay, 74 cutoff, 76 LFO rate, 91-95
+    // effect depths), the rest on numbers the MIDI spec leaves undefined or general purpose. CC 1 (mod wheel) and 64
+    // (sustain) are handled apart. Keep README.md's table in step.
+    struct CcMap { int cc; const char* name; };
+    static const CcMap* ccMap(int& n)
+    {
+        static const CcMap map[] = {
+            {2, "Dly Time"},
+            {3, "Macro 1"},
+            {4, "Dly Fdbk"},
+            {5, "Glide"},
+            {7, "Volume"},
+            {8, "Rev Time"},
+            {9, "Macro 2"},
+            {10, "Arp On"},
+            {12, "Arp Mode"},
+            {13, "Arp Div"},
+            {14, "Macro 3"},
+            {15, "Macro 4"},
+            {16, "Macro 5"},
+            {17, "Macro 6"},
+            {18, "Macro 7"},
+            {19, "Macro 8"},
+            {20, "Amp Sustain"},
+            {21, "F1 Drive"},
+            {22, "F1 Env"},
+            {23, "F1 Key"},
+            {24, "F1 Type"},
+            {25, "F2 Morph"},
+            {26, "F2 Cutoff"},
+            {27, "F2 Reso"},
+            {28, "F2 Env"},
+            {29, "Routing"},
+            {30, "O1 Scan"},
+            {31, "O2 Scan"},
+            {70, "HQ Osc"},
+            {71, "F1 Reso"},
+            {72, "Amp Release"},
+            {73, "Amp Attack"},
+            {74, "F1 Cutoff"},
+            {75, "Amp Decay"},
+            {76, "LFO1 Rate"},
+            {80, "O1 Level"},
+            {81, "O2 Level"},
+            {82, "O3 Level"},
+            {83, "O1 Coarse"},
+            {85, "O1 Fine"},
+            {86, "O2 Coarse"},
+            {87, "O2 Fine"},
+            {89, "O3 Coarse"},
+            {90, "O3 Fine"},
+            {91, "Rev Mix"},
+            {92, "Dly Mix"},
+            {93, "PreFX Mix"},
+            {95, "PostFX Mix"},
+            {102, "Noise Level"},
+            {103, "Ring Level"},
+            {104, "Env2 Attack"},
+            {105, "Env2 Decay"},
+            {106, "Env2 Sust"},
+            {107, "Env2 Rel"},
+            {108, "LFO1 Shape"},
+            {109, "LFO2 Rate"},
+            {110, "LFO2 Shape"},
+            {111, "Spread"},
+            {112, "Bend Range"},
+            {113, "Voices"},
+            {114, "Voice Mode"},
+            {115, "Amp Vel"},
+            {116, "M1 Depth"},
+            {117, "M1 Wet"},
+            {118, "M2 Depth"},
+            {119, "M2 Wet"}
+        };
+        n = (int)(sizeof(map) / sizeof(map[0]));
+        return map;
+    }
+    void buildCcMap()
+    {
+        ccParam_.fill(-1);
+        int n = 0;
+        const CcMap* map = ccMap(n);
+        for (int k = 0; k < n; ++k)
+        {
+            ccParam_[(size_t)map[k].cc] = (short)indexOfName(map[k].name);
+            if (ccParam_[(size_t)map[k].cc] < 0) mpc::log("Chimera: CC %d: no parameter %s", map[k].cc, map[k].name);
+        }
+    }
+
+    // A controller moves its control (and the host's screen with it); a switch takes its position from an equal part
+    // of 0..127. The sound reads it at the next block.
+    void controlChange(int cc, int value)
+    {
+        if (cc < 0 || cc > 127 || ccParam_[(size_t)cc] < 0) return;
+        const int i = ccParam_[(size_t)cc];
+        const mpc::Param& p = param(i);
+        const int steps = p.kind == mpc::Param::Kind::Choice ? (int)p.choices.size() : (p.kind == mpc::Param::Kind::Bool ? 2 : 0);
+        const float x = (float)mpc::clamp(value, 0, 127) / 127.0f;
+        setNormalised(i, steps >= 2 ? (float)mpc::clamp((int)(x * (float)steps), 0, steps - 1) / (float)(steps - 1) : x);
+        notifyHostParameterChanged(i);
+    }
+
     void handleMidi(const mpc::MidiEvent& e)
     {
         const uint8_t status = e.status();
@@ -537,6 +641,7 @@ private:
         {
             if (e.controller() == 1) wheel_ = e.controllerValue() / 127.0f;
             else if (e.controller() == 64) setSustain(e.controllerValue() >= 64);
+            else controlChange(e.controller(), e.controllerValue());
         }
     }
 
@@ -731,6 +836,7 @@ private:
     int      lastNote_ = -1;
     uint32_t orderCounter_ = 0;
     int      bendRaw_ = 0;
+    std::array<short, 128> ccParam_{};     // CC -> parameter, -1 for none
     float    wheel_ = 0.0f, chanAT_ = 0.0f;
     float    globalLfoPh_[kNumLfos] = {};
     float    envKey_[7 * kNumEnvs] = { -1 };
